@@ -144,6 +144,16 @@ const feedItemShape = z.object({
   freshness: z.enum(["new"]).nullable(),
 });
 
+/* Feed items removed by the user for being outside the collection scope
+   (see DATA-PLAN.md「动态收录范围规则」). saveFeedItems skips these URLs
+   and removeExcludedFeedItems deletes any matching rows, so a daily
+   refresh can never re-add them. */
+const EXCLUDED_FEED_URLS = new Set<string>([
+  // 洪山青菱中心半导体产业园开工（武当杂志网，2026-11-29）— 青菱距天荟约
+  // 15 公里，超出约 8 公里收录范围，2026-11-30 按用户要求撤下。
+  "https://www.wudang.biz/keji/20261129/1881.html",
+]);
+
 type FeedRow = typeof schema.feedItems.$inferSelect;
 
 /* Freshness rule (see DATA-PLAN.md「新增/更新标记机制」): an item is "new"
@@ -558,7 +568,7 @@ export const Actions = {
 
   refreshFeed: defineAction({
     description:
-      "Starts a background research task that searches for the latest 华侨城天荟 / 杨春湖 / 地铁10号线 news and saves new items via saveFeedItems.",
+      "Starts a background research task that searches for the latest 华侨城天荟 / 杨春湖 / 地铁10号线 news and saves new items via saveFeedItems. 收录范围：只收天荟附近正常活动范围内的消息——日常活动圈约 5 公里（杨春湖、武汉站、欢乐谷、青山、和平大道、仁和路一带），可放宽到约 8 公里；新闻地点离天荟（30.6092, 114.4015）超过约 8 公里的一律不收（如青菱约 15 公里、南湖约 10 公里）；地铁线路、武汉站等直接经过/服务杨春湖片区的算范围内；全市性消息只有直接涉及杨春湖/武汉站/洪山北部片区才收。",
     request: z.object({}),
     response: z.object({ started: z.boolean(), message: z.string() }),
     async handler(ctx) {
@@ -577,6 +587,7 @@ export const Actions = {
           "5) 教育医疗：洪山区学区划片公示、七一华源中学东湖新城分校、武汉市中心医院杨春湖院区动态；",
           "6) 房价动态：天荟新取证楼栋备案价与各户型成交、杨春湖板块二手房成交、洪山区与武汉市新房/二手房均价变化（涉及价格必须注明口径：备案价、成交价还是挂牌价，归入「开发进展」分类）；",
           "7) 施工进展：承建方中建八局发布的工程节点（封顶、外立面、交付筹备等）。",
+          "收录范围（硬性规则，收录前逐条判断）：只收天荟附近、正常活动范围内的消息。日常活动圈约 5 公里（杨春湖、武汉站、欢乐谷、青山、和平大道、仁和路一带），可放宽到约 8 公里；先判断新闻发生地点离天荟（30.6092, 114.4015）是否在约 8 公里内，超出的不收、不要保存。地铁线路、武汉站这种直接经过或服务杨春湖片区的算范围内；全市性消息只有直接涉及杨春湖/武汉站/洪山北部片区才收。太远的例子（不要收）：青菱（约 15 公里外）、南湖（约 10 公里外）。",
           "要求：优先政府官网（hongshan.gov.cn、武汉地铁、医院/学校官方）与主流媒体，售楼宣传稿只作补充；每条信息必须带真实可打开的来源链接（逐字复制搜索结果给出的完整 URL，不要拼造）；摘要用中文、只写来源能证实的事实，剔除售楼电话与营销话术；日期只写来源明确给出的发布日期，没有就留空；分类只能是：开发进展、商业、交通、教育医疗、生态文旅、片区规划。找到 5-12 条有价值的新信息后，调用本空间的 saveFeedItems 动作一次性保存。",
         ].join("\n"),
         { expectsAction: "saveFeedItems", dedupeKey: "tianhui-daily-refresh" },
@@ -598,7 +609,7 @@ export const Actions = {
 
   saveFeedItems: defineAction({
     description:
-      "Saves researched feed items from the refresh task. Dedupes by source URL and records a refresh log.",
+      "Saves researched feed items from the refresh task. Dedupes by source URL, skips URLs on the exclusion list (out-of-scope items the user removed), and records a refresh log.",
     request: z.object({
       items: z
         .array(
@@ -633,7 +644,7 @@ export const Actions = {
       let inserted = 0;
       let skipped = 0;
       for (const item of args.items) {
-        if (existingUrls.has(item.sourceUrl)) {
+        if (EXCLUDED_FEED_URLS.has(item.sourceUrl) || existingUrls.has(item.sourceUrl)) {
           skipped += 1;
           continue;
         }
@@ -654,6 +665,37 @@ export const Actions = {
       });
       ctx.invalidateQueries();
       return { inserted, skipped };
+    },
+  }),
+
+  removeExcludedFeedItems: defineAction({
+    description:
+      "Deletes feed items whose source URL is on the exclusion list (items the user removed for being outside the collection scope, e.g. the 青菱 semiconductor park item ~15km away). Idempotent; also deletes their bookmarks.",
+    request: z.object({}),
+    response: z.object({ removed: z.number() }),
+    async handler(ctx) {
+      const db = ctx.db<typeof schema>();
+      const urls = [...EXCLUDED_FEED_URLS];
+      const rows = await db
+        .select({ id: schema.feedItems.id })
+        .from(schema.feedItems)
+        .where(inArray(schema.feedItems.sourceUrl, urls));
+      let removed = 0;
+      for (const row of rows) {
+        await db
+          .delete(schema.bookmarks)
+          .where(eq(schema.bookmarks.feedItemId, row.id));
+        await db.delete(schema.feedItems).where(eq(schema.feedItems.id, row.id));
+        removed += 1;
+      }
+      if (removed > 0) {
+        await db.insert(schema.refreshLogs).values({
+          status: "saved",
+          message: `按收录范围排除名单撤下 ${removed} 条动态`,
+        });
+        ctx.invalidateQueries();
+      }
+      return { removed };
     },
   }),
 

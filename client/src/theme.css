@@ -34,6 +34,7 @@
   --dim: #5c6b68;
   --border: #ddd6c8;
   --accent: #0f5e5c;
+  --on-accent: #ffffff;
   --accent-soft: #e3efec;
   --amber: #d98e1b;
   --amber-soft: #faf0dc;
@@ -56,6 +57,7 @@
     --dim: #9aa8a4;
     --border: #333b38;
     --accent: #4fb8b0;
+    --on-accent: #042f2e;
     --accent-soft: #1d3230;
     --amber: #e5a83e;
     --amber-soft: #38300f;

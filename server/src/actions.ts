@@ -152,6 +152,12 @@ const EXCLUDED_FEED_URLS = new Set<string>([
   // 洪山青菱中心半导体产业园开工（武当杂志网，2026-11-29）— 青菱距天荟约
   // 15 公里，超出约 8 公里收录范围，2026-11-30 按用户要求撤下。
   "https://www.wudang.biz/keji/20261129/1881.html",
+  // 没新内容的旧信息重发/售楼宣传类，2026-12-11 按用户要求「这种没新内容
+  // 的信息就不要出现了」撤下并防刷新再入（见 DATA-PLAN.md「只推有新内容」）。
+  "https://www.focus.cn/a/1110492513_122679063",
+  "https://toutiao.szhome.com/detail/394393.html",
+  "https://wdqou.bkkhive.com/hiking/20261204-487570.html",
+  "https://www.wuhan.gov.cn/sy/kwh/202612/t20261208_2891003.shtml",
 ]);
 
 type FeedRow = typeof schema.feedItems.$inferSelect;
@@ -568,7 +574,7 @@ export const Actions = {
 
   refreshFeed: defineAction({
     description:
-      "Starts a background research task that searches for the latest 华侨城天荟 / 杨春湖 / 地铁10号线 news and saves new items via saveFeedItems. 收录范围：只收天荟附近正常活动范围内的消息——日常活动圈约 5 公里（杨春湖、武汉站、欢乐谷、青山、和平大道、仁和路一带），可放宽到约 8 公里；新闻地点离天荟（30.6092, 114.4015）超过约 8 公里的一律不收（如青菱约 15 公里、南湖约 10 公里）；地铁线路、武汉站等直接经过/服务杨春湖片区的算范围内；全市性消息只有直接涉及杨春湖/武汉站/洪山北部片区才收。",
+      "Starts a background research task that searches for the latest 华侨城天荟 / 杨春湖 / 地铁10号线 news and saves new items via saveFeedItems. 收录范围：只收天荟附近正常活动范围内的消息——日常活动圈约 5 公里（杨春湖、武汉站、欢乐谷、青山、和平大道、仁和路一带），可放宽到约 8 公里；新闻地点离天荟（30.6092, 114.4015）超过约 8 公里的一律不收（如青菱约 15 公里、南湖约 10 公里）；地铁线路、武汉站等直接经过/服务杨春湖片区的算范围内；全市性消息只有直接涉及杨春湖/武汉站/洪山北部片区才收。只推有新内容、宁缺毋滥：没有真正的新内容（事件/状态本身变化）就一条都不存，售楼宣传稿、基础户型介绍、旧闻重发不收。",
     request: z.object({}),
     response: z.object({ started: z.boolean(), message: z.string() }),
     async handler(ctx) {
@@ -588,7 +594,8 @@ export const Actions = {
           "6) 房价动态：天荟新取证楼栋备案价与各户型成交、杨春湖板块二手房成交、洪山区与武汉市新房/二手房均价变化（涉及价格必须注明口径：备案价、成交价还是挂牌价，归入「开发进展」分类）；",
           "7) 施工进展：承建方中建八局发布的工程节点（封顶、外立面、交付筹备等）。",
           "收录范围（硬性规则，收录前逐条判断）：只收天荟附近、正常活动范围内的消息。日常活动圈约 5 公里（杨春湖、武汉站、欢乐谷、青山、和平大道、仁和路一带），可放宽到约 8 公里；先判断新闻发生地点离天荟（30.6092, 114.4015）是否在约 8 公里内，超出的不收、不要保存。地铁线路、武汉站这种直接经过或服务杨春湖片区的算范围内；全市性消息只有直接涉及杨春湖/武汉站/洪山北部片区才收。太远的例子（不要收）：青菱（约 15 公里外）、南湖（约 10 公里外）。",
-          "要求：优先政府官网（hongshan.gov.cn、武汉地铁、医院/学校官方）与主流媒体，售楼宣传稿只作补充；每条信息必须带真实可打开的来源链接（逐字复制搜索结果给出的完整 URL，不要拼造）；摘要用中文、只写来源能证实的事实，剔除售楼电话与营销话术；日期只写来源明确给出的发布日期，没有就留空；分类只能是：开发进展、商业、交通、教育医疗、生态文旅、片区规划。找到 5-12 条有价值的新信息后，调用本空间的 saveFeedItems 动作一次性保存。",
+          "只推有新内容（硬性规则，宁缺毋滥）：没有真正的新内容就一条都不存，不要为了凑数硬找，也没有条数配额。「新」指事件/状态本身发生变化——新开工、新节点、新公示、新一期数据；文章刚被转发或重发不算新。硬性排除，一律不收：售楼处宣传稿和基础户型介绍、旧闻换说法或换链接重发、已经报过的数据统计重复出现、纯风景照片新闻、全市层面的旧规划复述（除非有直接涉及杨春湖/武汉站的新节点）。拿不准算不算新，就不收。",
+          "要求：优先政府官网（hongshan.gov.cn、武汉地铁、医院/学校官方）与主流媒体，售楼处宣传稿不收；每条信息必须带真实可打开的来源链接（逐字复制搜索结果给出的完整 URL，不要拼造）；摘要用中文、只写来源能证实的事实，剔除售楼电话与营销话术；日期只写来源明确给出的发布日期，没有就留空；分类只能是：开发进展、商业、交通、教育医疗、生态文旅、片区规划。检索完后调用本空间的 saveFeedItems 动作一次性保存真正有新内容的条目；如果一条真正的新内容都没有，就以空数组 items: [] 调用 saveFeedItems 收尾（只记刷新日志），不要硬凑一条。",
         ].join("\n"),
         { expectsAction: "saveFeedItems", dedupeKey: "tianhui-daily-refresh" },
       );
@@ -609,7 +616,7 @@ export const Actions = {
 
   saveFeedItems: defineAction({
     description:
-      "Saves researched feed items from the refresh task. Dedupes by source URL, skips URLs on the exclusion list (out-of-scope items the user removed), and records a refresh log.",
+      "Saves researched feed items from the refresh task. Dedupes by source URL, skips URLs on the exclusion list (out-of-scope or no-new-content items the user removed), and records a refresh log. An empty items array is valid: it means the refresh found no genuinely new content, and only the refresh log is recorded.",
     request: z.object({
       items: z
         .array(
@@ -629,17 +636,19 @@ export const Actions = {
             publishedDate: z.string().max(10).nullable().optional(),
           }),
         )
-        .min(1)
         .max(20),
     }),
     response: z.object({ inserted: z.number(), skipped: z.number() }),
     async handler(ctx, args) {
       const db = ctx.db<typeof schema>();
       const urls = args.items.map((i) => i.sourceUrl);
-      const existing = await db
-        .select({ sourceUrl: schema.feedItems.sourceUrl })
-        .from(schema.feedItems)
-        .where(inArray(schema.feedItems.sourceUrl, urls));
+      const existing =
+        urls.length === 0
+          ? []
+          : await db
+              .select({ sourceUrl: schema.feedItems.sourceUrl })
+              .from(schema.feedItems)
+              .where(inArray(schema.feedItems.sourceUrl, urls));
       const existingUrls = new Set(existing.map((r) => r.sourceUrl));
       let inserted = 0;
       let skipped = 0;
@@ -661,7 +670,10 @@ export const Actions = {
       }
       await db.insert(schema.refreshLogs).values({
         status: "saved",
-        message: `新增 ${inserted} 条，跳过重复 ${skipped} 条`,
+        message:
+          args.items.length === 0
+            ? "本次无真正新内容，未新增"
+            : `新增 ${inserted} 条，跳过重复 ${skipped} 条`,
       });
       ctx.invalidateQueries();
       return { inserted, skipped };

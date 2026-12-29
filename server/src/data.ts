@@ -25,6 +25,8 @@ export const SRC_TIANHUI_SEP = "https://www.lejucaijing.com/news-752431211292884
 export const SRC_FANG_WUHAN = "https://fangjia.fang.com/wuhan/";
 export const SRC_ANJUKE_YCH = "https://mobile.anjuke.com/esf/wh-cm847252/";
 export const SRC_FANG_TIANHUI = "https://wuhan.newhouse.fang.com/duibi/2610171936_2610156580.htm";
+export const SRC_JIANGXIN_RENHELU =
+  "https://metrohot.oohforce.com/items/rgpu5252kx83ed3xe6p6mivsg";
 
 export const PROJECT = {
   name: "华侨城·天荟",
@@ -87,6 +89,7 @@ export const PLACES: Place[] = [
   { name: "武汉金诺奥特莱斯", category: "商业", distanceText: "约 2.9 公里 · 园林路与团结大道交汇一带", distanceM: 2900, status: "在建", description: "2026-11-04 在洪山区和平街道正式开工，选址和平村 C3、C4 产业用地。定位“奥莱+购物公园”，业态包括名品零售、休闲体验、生活配套、潮流消费；总占地 130.12 亩，总投资约 10 亿元，规划总建筑面积约 17 万㎡，紧邻团结大道，地铁 4 号线、12 号线双轨环绕。建成后将成为杨春湖片区规模领先的商业综合体，与山姆会员店洪山店形成互补。开业/建成时间尚未公布，以官方后续公示为准。", sourceUrl: SRC_JINNUO, addedOn: "2026-11-17", updatedOn: "2026-11-18" },
   { name: "欢乐天际广场区", category: "商业", distanceText: "紧邻东侧", distanceM: 350, status: "在建", description: "华侨城欢乐天际中央区组成部分，规划写字楼、公寓、购物中心（奥特莱斯方向）与开放式餐饮街区，正在逐步落地。", sourceUrl: SRC_DEEP },
   { name: "金地广场", category: "商业", distanceText: "约 1.9 公里", distanceM: 1874, status: "已运营", description: "地铁 4 号线一站可达，购物、餐饮、影院、亲子业态齐全，是目前片区最成熟的日常大商业。", sourceUrl: SRC_MAIN, updatedOn: "2026-11-18" },
+  { name: "匠心城·仁和路", category: "商业", distanceText: "约 1.7 公里 · 4 号线 1 站", distanceM: 1731, status: "已运营", description: "武汉地铁上盖综合体，位于仁和路与团结大道交叉口、4 号线仁和路站 D 出口上盖；从工业四路站坐 4 号线 1 站可达，步行约 24 分钟。不是大商场：商业街约 1,845 ㎡、B 塔 1-2 层商业约 1,000 ㎡，已有茶室、沙县小吃、精酿啤酒，A 塔为全季、桔子酒店。2026-12-18 至 24 日新一轮招商，招 17-369 ㎡小铺（咖啡、餐饮、零售）。", sourceUrl: SRC_JIANGXIN_RENHELU, addedOn: "2026-12-28" },
   { name: "东方里 / 原溪商业街", category: "商业", distanceText: "近距离 · 街区商业", distanceM: 1200, status: "已运营", description: "周边社区街区商业，补充餐饮与生活服务。", sourceUrl: SRC_DEEP },
   { name: "武汉印象城", category: "商业", distanceText: "约 3.2 公里", distanceM: 3239, status: "已运营", description: "青山方向大型购物中心，驱车或公交可达。", sourceUrl: SRC_MAIN, updatedOn: "2026-11-18" },
   { name: "武商城市奥莱", category: "商业", distanceText: "约 3.6 公里", distanceM: 3606, status: "已运营", description: "奥特莱斯业态，品牌折扣购物。", sourceUrl: SRC_MAIN, updatedOn: "2026-11-18" },
@@ -157,6 +160,12 @@ export const PLACE_GEO: Record<string, PlaceGeo> = {
     lat: 30.6077,
     lng: 114.382,
     pinNote: "按公开地址（仁和路地铁站 D 口西约 150 米、团结大道 1335 号）落在仁和路口西侧",
+  },
+  "匠心城·仁和路": {
+    lat: 30.607394,
+    lng: 114.383531,
+    pinNote:
+      "近似定位：项目位于仁和路与团结大道交叉口、4 号线仁和路站 D 出口上盖（武汉地铁资源经营有限公司招商公告）；图钉落在仁和路站址（经 OpenStreetMap 核实为 30.6074, 114.3835）一带，为站点近似点，建筑轮廓尚无公开实测范围。图钉距本项目直线实测约 1.73 公里，与条目「约 1.7 公里」一致",
   },
   "东方里 / 原溪商业街": { lat: 30.598873, lng: 114.395827 },
   "武汉印象城": {
